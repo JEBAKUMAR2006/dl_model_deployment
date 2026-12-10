@@ -39,23 +39,25 @@ val_tf = A.Compose([
 # MODEL LOADING
 # --------------------------------------------------
 
-def load_checkpoint(model, filename):
+import requests
+import os
+
+RELEASE_URL = (
+    "https://github.com/JEBAKUMAR2006/"
+    "dl_model_deployment/releases/download/v1.0/"
+)
+
+def download_checkpoint(filename):
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
     path = MODEL_DIR / filename
 
-    if not path.exists():
-        raise FileNotFoundError(f"Checkpoint not found: {path}")
+    if path.exists() and path.stat().st_size > 100_000_000:
+        print(f"Checkpoint already downloaded: {filename}")
+        return path
 
-    state = torch.load(
-        path,
-        map_location="cpu",
-        weights_only=True
-    )
+    url = RELEASE_URL + filename
 
-    model.load_state_dict(state, strict=True)
-    model.to(DEVICE)
-    model.eval()
-
-    return model
+    print(f"Downloading {filename}...")
 
 
 def load_models():
