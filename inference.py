@@ -39,6 +39,7 @@ val_tf = A.Compose([
 # MODEL LOADING
 # --------------------------------------------------
 
+
 import requests
 import os
 
@@ -58,6 +59,43 @@ def download_checkpoint(filename):
     url = RELEASE_URL + filename
 
     print(f"Downloading {filename}...")
+
+    response = requests.get(
+        url,
+        stream=True,
+        timeout=(30, 600)
+    )
+    response.raise_for_status()
+
+    temp_path = path.with_suffix(".download")
+
+    with open(temp_path, "wb") as f:
+        for chunk in response.iter_content(chunk_size=8 * 1024 * 1024):
+            if chunk:
+                f.write(chunk)
+
+    temp_path.replace(path)
+
+    print(f"Downloaded: {filename}")
+    return path
+
+
+def load_checkpoint(model, filename):
+    path = download_checkpoint(filename)
+
+    state = torch.load(
+        path,
+        map_location="cpu",
+        weights_only=True
+    )
+
+    model.load_state_dict(state, strict=True)
+    del state
+
+    model.to(DEVICE)
+    model.eval()
+
+    return model
 
 
 def load_models():
